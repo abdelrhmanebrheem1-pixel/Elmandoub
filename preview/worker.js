@@ -66,11 +66,17 @@ $("#refresh").onclick=load;$("#logout").onclick=async()=>{await api("logout","PO
 
 async function api(req,env){
  const db=env.DB,path=new URL(req.url).pathname.slice(5),m=req.method,b=m==="POST"?await req.json().catch(()=>({})):{};
- // Admin login bypasses session lookups and computes the PBKDF2 token only once.
+ // Admin can use the configured Worker secrets or a migrated admin account.
  if(m==="POST"&&path==="admin-login"){
-  if(!env.ADMIN_USERNAME||!env.ADMIN_PASSWORD)err("بيانات المدير غير مضبوطة في Cloudflare Secrets",503);
-  if(String(b.username||"")!==env.ADMIN_USERNAME||String(b.password||"")!==env.ADMIN_PASSWORD)err("اسم الدخول أو كلمة المرور غير صحيحة",401);
-  const token=await hash(env.ADMIN_PASSWORD,env.ADMIN_USERNAME);
+  const username=String(b.username||"").trim(),password=String(b.password||"");
+  if(env.ADMIN_USERNAME&&env.ADMIN_PASSWORD&&username===env.ADMIN_USERNAME&&password===env.ADMIN_PASSWORD){
+   const token=await hash(env.ADMIN_PASSWORD,env.ADMIN_USERNAME);
+   return json({ok:true},200,{"set-cookie":cookie(token,86400)});
+  }
+  const admin=await db.prepare("SELECT id,password_hash,password_salt FROM users WHERE phone=? AND role='admin' AND active=1").bind(username).first();
+  if(!admin||await hash(password,admin.password_salt)!==admin.password_hash)err("اسم الدخول أو كلمة المرور غير صحيحة",401);
+  const token=rand(32);
+  await db.prepare("INSERT INTO sessions(token,user_id,expires,created_at) VALUES(?,?,?,CURRENT_TIMESTAMP)").bind(token,admin.id,Date.now()+86400000).run();
   return json({ok:true},200,{"set-cookie":cookie(token,86400)});
  }
  const sid=req.headers.get("cookie")?.match(/(?:^|;\\s*)sid=([a-f0-9]+)/)?.[1];

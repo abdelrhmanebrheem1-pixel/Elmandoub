@@ -39,7 +39,7 @@ async function api(req,env,path){
    if(await q("SELECT 1 FROM users WHERE role='admin'").first())fail('المدير موجود',409);await addUser(db,b,'admin');return J({ok:1})}
   if(path==='register'){await addUser(db,b,'customer');return J({ok:1})}
   if(path==='login'){const key=String(b.phone).trim().slice(0,11)+'|'+(req.headers.get('cf-connecting-ip')||''),now=Date.now();
-   await q('INSERT INTO login_attempts VALUES(?1,1,?2) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN until<?3 THEN 1 ELSE n+1 END,until=CASE WHEN until<?3 OR n<5 THEN ?2 ELSE until END',key,now+9e5,now).run();
+   await q('INSERT INTO login_attempts(k,n,until) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN until < ? THEN 1 ELSE n+1 END, until=CASE WHEN until < ? OR n < 5 THEN ? ELSE until END',key,now+9e5,now,now,now+9e5).run();
    if((await q('SELECT n FROM login_attempts WHERE k=?',key).first()).n>5)fail('محاولات كثيرة، انتظر 15 دقيقة',429);
    const u=await q('SELECT * FROM users WHERE phone=? AND active=1',String(b.phone).trim()).first();
    if(!u||await hash(String(b.password),u.salt)!==u.pass)fail('بيانات الدخول غير صحيحة',401);
@@ -75,8 +75,10 @@ async function api(req,env,path){
    return J({status:to})}
  }
  if(m==='GET'&&path==='dashboard'){need();
-  const col={admin:'1=?1 OR 1',courier:'o.courier_id=?1',customer:'o.customer_id=?1'}[me.role];
-  const orders=(await q(`SELECT o.*,c.name customer,d.name courier,d.phone courier_phone FROM orders o JOIN users c ON c.id=o.customer_id LEFT JOIN users d ON d.id=o.courier_id WHERE ${col} ORDER BY o.id DESC LIMIT 200`,me.id).all()).results;
+  const id=Number(me.id);
+  if(!Number.isSafeInteger(id)||id<1)fail('جلسة غير صالحة',401);
+  const col=me.role==='admin'?'1=1':me.role==='courier'?`o.courier_id=${id}`:`o.customer_id=${id}`;
+  const orders=(await q(`SELECT o.*,c.name customer,d.name courier,d.phone courier_phone FROM orders o JOIN users c ON c.id=o.customer_id LEFT JOIN users d ON d.id=o.courier_id WHERE ${col} ORDER BY o.id DESC LIMIT 200`).all()).results;
   const out={me,orders};
   if(me.role==='courier')out.money=await q("SELECT COALESCE(SUM(CASE WHEN date(at,'+2 hours')=date('now','+2 hours') THEN amount END),0) today,COALESCE(SUM(CASE WHEN at>=datetime('now','-7 days') THEN amount END),0) week,COALESCE(SUM(CASE WHEN at>=datetime('now','-30 days') THEN amount END),0) month,COALESCE(SUM(amount),0) total FROM courier_earnings WHERE courier_id=?",me.id).first();
   if(me.role==='admin'){out.couriers=(await q("SELECT id,name,phone,commission,active FROM users WHERE role='courier'").all()).results;

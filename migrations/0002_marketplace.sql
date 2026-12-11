@@ -25,7 +25,8 @@ SELECT id,name,phone,pass,salt,role,active,CURRENT_TIMESTAMP
 FROM legacy_users;
 
 ALTER TABLE sessions ADD COLUMN csrf_token TEXT;
-ALTER TABLE sessions ADD COLUMN created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE sessions ADD COLUMN created_at TEXT;
+UPDATE sessions SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL;
 
 CREATE TABLE password_reset_tokens (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

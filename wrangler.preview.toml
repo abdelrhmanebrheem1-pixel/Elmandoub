@@ -1,0 +1,12 @@
+name = "almandoub-preview"
+main = "src/worker.js"
+compatibility_date = "2026-12-11"
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "almandoub-preview"
+database_id = "9e70b48f-d96b-4ada-a357-a11b466d324e"

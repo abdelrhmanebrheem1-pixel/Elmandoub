@@ -424,3 +424,15 @@ CREATE INDEX idx_notifications_user_unread ON notifications(user_id, read_at, cr
 CREATE INDEX idx_coupons_active_dates ON coupons(active, starts_at, ends_at);
 CREATE INDEX idx_audit_logs_actor_date ON audit_logs(actor_user_id, created_at DESC);
 CREATE INDEX idx_support_tickets_status ON support_tickets(status, created_at DESC);
+
+-- Preserve the legacy public-site settings and carry forward the existing fee/commission.
+INSERT OR REPLACE INTO site_settings(key,value)
+SELECT CASE key
+  WHEN 'fee' THEN 'delivery_fee'
+  WHEN 'commission' THEN 'courier_commission'
+  WHEN 'title' THEN 'legacy_title'
+  WHEN 'text' THEN 'legacy_text'
+  WHEN 'button' THEN 'legacy_button'
+  ELSE 'legacy_' || key
+END, value
+FROM website_settings;

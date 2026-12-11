@@ -38,5 +38,13 @@ assert.equal(db.prepare('SELECT COUNT(*) n FROM legacy_order_status_history').ge
 assert.equal(db.prepare('SELECT amount FROM legacy_courier_earnings WHERE order_id=41').get().amount, 1950);
 assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
 assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='stores'").get());
+const migratedSettings = Object.fromEntries(db.prepare('SELECT key,value FROM site_settings').all().map(x => [x.key,x.value]));
+assert.equal(migratedSettings.delivery_fee, '3000');
+assert.equal(migratedSettings.courier_commission, '70');
+assert.equal(migratedSettings.legacy_title, 'خدمات التوصيل بين يديك');
+assert.equal(migratedSettings.legacy_text, 'مندوب يستلم طلبك ويوصله إلى باب المستلم.');
+assert.equal(migratedSettings.legacy_button, 'اطلب مندوب الآن');
+assert.equal(db.prepare("SELECT COUNT(*) n FROM legacy_users").get().n, 3);
+assert.equal(db.prepare("SELECT COUNT(*) n FROM legacy_orders").get().n, 1);
 
 console.log('MARKETPLACE MIGRATION TESTS PASSED');

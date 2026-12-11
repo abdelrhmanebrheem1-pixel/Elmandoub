@@ -75,8 +75,8 @@ async function api(req,env,path){
    return J({status:to})}
  }
  if(m==='GET'&&path==='dashboard'){need();
-  const col={admin:'1=?1 OR 1',courier:'o.courier_id=?1',customer:'o.customer_id=?1'}[me.role];
-  const orders=(await q(`SELECT o.*,c.name customer,d.name courier,d.phone courier_phone FROM orders o JOIN users c ON c.id=o.customer_id LEFT JOIN users d ON d.id=o.courier_id WHERE ${col} ORDER BY o.id DESC LIMIT 200`,me.id).all()).results;
+  const col={admin:'1=1',courier:'o.courier_id=?',customer:'o.customer_id=?'}[me.role];
+  const orders=(await q(`SELECT o.*,c.name customer,d.name courier,d.phone courier_phone FROM orders o JOIN users c ON c.id=o.customer_id LEFT JOIN users d ON d.id=o.courier_id WHERE ${col} ORDER BY o.id DESC LIMIT 200`,...(me.role==='admin'?[]:[me.id])).all()).results;
   const out={me,orders};
   if(me.role==='courier')out.money=await q("SELECT COALESCE(SUM(CASE WHEN date(at,'+2 hours')=date('now','+2 hours') THEN amount END),0) today,COALESCE(SUM(CASE WHEN at>=datetime('now','-7 days') THEN amount END),0) week,COALESCE(SUM(CASE WHEN at>=datetime('now','-30 days') THEN amount END),0) month,COALESCE(SUM(amount),0) total FROM courier_earnings WHERE courier_id=?",me.id).first();
   if(me.role==='admin'){out.couriers=(await q("SELECT id,name,phone,commission,active FROM users WHERE role='courier'").all()).results;

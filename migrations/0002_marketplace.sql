@@ -1,6 +1,6 @@
 -- Marketplace foundation migration.
 -- Preserves the previous dispatch-only tables under legacy_* names.
-PRAGMA foreign_keys = ON;
+PRAGMA defer_foreign_keys = ON;
 
 ALTER TABLE orders RENAME TO legacy_orders;
 ALTER TABLE order_status_history RENAME TO legacy_order_status_history;

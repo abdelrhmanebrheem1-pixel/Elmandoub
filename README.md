@@ -17,3 +17,12 @@ Cloudflare Workers + D1 فقط. الصور محفوظة في D1 كـ BLOB (حد 
 بعدها افتح `/#setup` على رابط المشروع فوراً. لترقية قاعدة من نسخة سابقة أعد تنفيذ `schema.sql`.
 
 لا ترفع `.dev.vars` إلى GitHub. أيقونات `public/icon-*.png` مؤقتة حتى رفع اللوجو من لوحة المدير.
+
+## نسخة المعاينة – Marketplace
+- رابط المعاينة: https://almandoub-preview.mafiareal6.workers.dev
+- لوحة أصحاب المحلات: https://almandoub-preview.mafiareal6.workers.dev/merchant
+- لوحة الإدارة: https://almandoub-preview.mafiareal6.workers.dev/admin
+- قاعدة المعاينة مستقلة عن قاعدة الإنتاج.
+- الواجهات البرمجية تشمل تسجيل العميل، تسجيل/دخول صاحب المحل، عرض الكتالوج، إنشاء طلب نقدي، فصل الطلب حسب المحل، متابعة الطلبات، وتحديث الحالة.
+- أول مدير: أضف Worker Secret باسم `SETUP_KEY` من إعدادات Worker `almandoub-preview` في Cloudflare، ثم افتح `/admin` وأنشئ حساب المدير الأول. يجب أن تكون كلمة المرور 12 حرفاً على الأقل. المفتاح لا يُحفظ في Git.
+- حالات الطلب المتاحة للمحل: received → accepted → preparing → ready، مع إمكانية الإلغاء وفق انتقالات الحالة.

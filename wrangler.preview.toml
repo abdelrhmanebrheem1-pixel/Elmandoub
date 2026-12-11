@@ -1,5 +1,5 @@
 name = "almandoub-preview"
-main = "src/worker.js"
+main = "preview/worker.js"
 compatibility_date = "2026-12-11"
 
 [assets]

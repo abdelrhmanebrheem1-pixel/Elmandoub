@@ -1,28 +1,44 @@
-# المندوب: خدمات التوصيل بين يديك
-Cloudflare Workers + D1 فقط. الصور محفوظة في D1 كـ BLOB (حد 1.5MB). يتطلب Node 22.13 أو أحدث.
+# المندوب – Marketplace
 
-## التشغيل المحلي
-    npm install
-    echo "SETUP_KEY=ضع-مفتاحاً-طويلاً-عشوائياً" > .dev.vars
-    npx wrangler d1 execute almandoub --local --file=schema.sql
-    npm run dev
-افتح http://localhost:8787/#setup لإنشاء المدير الأول. الاختبارات: `npm test`
+منصة متاجر وطلبات تعمل على Cloudflare Workers وCloudflare D1، بواجهة عربية.
 
-## الربط بـ Cloudflare
-    npx wrangler login
-    npx wrangler d1 create almandoub     # انسخ database_id إلى wrangler.toml
-    npx wrangler d1 execute almandoub --remote --file=schema.sql
-    npx wrangler secret put SETUP_KEY
-    npm run deploy
-بعدها افتح `/#setup` على رابط المشروع فوراً. لترقية قاعدة من نسخة سابقة أعد تنفيذ `schema.sql`.
+## المتطلبات
+- Node.js 22.13 أو أحدث.
+- Cloudflare account مع صلاحيات Workers وD1.
+- قاعدة D1 مربوطة بالـ Worker تحت binding باسم `DB`.
+- الأصول الثابتة من مجلد `public` مربوطة تحت binding باسم `ASSETS`.
 
-لا ترفع `.dev.vars` إلى GitHub. أيقونات `public/icon-*.png` مؤقتة حتى رفع اللوجو من لوحة المدير.
+## الاختبارات
+```bash
+npm install
+npm test
+```
 
-## نسخة المعاينة – Marketplace
-- رابط المعاينة: https://almandoub-preview.mafiareal6.workers.dev
-- لوحة أصحاب المحلات: https://almandoub-preview.mafiareal6.workers.dev/merchant
+تشغّل الاختبارات الموجودة للتطبيق والترحيل.
+
+## إعداد أسرار تسجيل دخول الإدارة
+يحتاج Worker إلى السرّين التاليين، ويجب ضبطهما في إعدادات Worker نفسه على Cloudflare:
+- `ADMIN_USERNAME`
+- `ADMIN_PASSWORD`
+
+لا تضع قيم الأسرار في GitHub أو في هذا الملف. لا تستخدم `.dev.vars` في الإنتاج.
+
+## إعدادات الإنتاج
+ملف `wrangler.toml` يحدد Worker الإنتاج `almandoub` وقاعدة D1 الإنتاجية. لا تغيّر اسم Worker أو database_id عند النشر.
+
+قبل أول ترحيل لقاعدة موجودة:
+1. أنشئ نسخة D1 احتياطية قابلة للاسترجاع.
+2. اختبر ملف `migrations/0002_marketplace.sql` على قاعدة منفصلة.
+3. تحقق من سلامة البيانات والإعدادات القديمة.
+4. نفّذ الترحيل مرة واحدة فقط على قاعدة الإنتاج الصحيحة.
+5. انشر Worker بعد التحقق من إعدادات الأسرار وD1 وASSETS.
+
+## المعاينة
+- الموقع: https://almandoub-preview.mafiareal6.workers.dev
 - لوحة الإدارة: https://almandoub-preview.mafiareal6.workers.dev/admin
-- قاعدة المعاينة مستقلة عن قاعدة الإنتاج.
-- الواجهات البرمجية تشمل تسجيل العميل، تسجيل/دخول صاحب المحل، عرض الكتالوج، إنشاء طلب نقدي، فصل الطلب حسب المحل، متابعة الطلبات، وتحديث الحالة.
-- أول مدير: أضف Worker Secret باسم `SETUP_KEY` من إعدادات Worker `almandoub-preview` في Cloudflare، ثم افتح `/admin` وأنشئ حساب المدير الأول. يجب أن تكون كلمة المرور 12 حرفاً على الأقل. المفتاح لا يُحفظ في Git.
-- حالات الطلب المتاحة للمحل: received → accepted → preparing → ready، مع إمكانية الإلغاء وفق انتقالات الحالة.
+- لوحة المحلات: https://almandoub-preview.mafiareal6.workers.dev/merchant
+
+ملف إعداد المعاينة هو `wrangler.preview.toml`، ويربط Worker `almandoub-preview` بقاعدة D1 مستقلة. لا تستخدم قاعدة المعاينة في الإنتاج.
+
+## الصور والملفات
+تُخزّن الصور في قاعدة D1 باستخدام جدول `images`. لا يتطلب المشروع R2.

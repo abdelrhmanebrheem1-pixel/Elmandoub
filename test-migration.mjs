@@ -33,7 +33,7 @@ assert.equal(session.user_id, 1);
 assert.ok(session.created_at);
 
 const oldOrder = db.prepare('SELECT code,customer_id,courier_id,status FROM legacy_orders WHERE id=41').get();
-assert.deepEqual(oldOrder, {code:'OLD-41',customer_id:2,courier_id:3,status:'delivered'});
+assert.deepEqual({ ...oldOrder }, {code:'OLD-41',customer_id:2,courier_id:3,status:'delivered'});
 assert.equal(db.prepare('SELECT COUNT(*) n FROM legacy_order_status_history').get().n, 1);
 assert.equal(db.prepare('SELECT amount FROM legacy_courier_earnings WHERE order_id=41').get().amount, 1950);
 assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
